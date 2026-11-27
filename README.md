@@ -290,6 +290,36 @@ Full reasoning for each change is in
 
 ## Contributing
 
+### One-time setup
+
+```
+git config core.hooksPath hooks
+```
+
+This enables `hooks/pre-commit`, which **refuses the commit** if a staged APEX
+export still carries its originating-environment metadata. A fresh export from
+APEX regenerates the workspace id, application id and name, id offset, parsing
+schema, exporting user, export timestamp and instance id *every time*, and this
+repository is public — so the guard is not optional. Git does not ship
+`.git/hooks` with a clone, which is why the hook is tracked under `hooks/` and
+needs that one config line.
+
+When it fires, it tells you exactly which lines tripped it. The fix:
+
+```
+tools/sanitize-apex-export.sh item_type_plugin_month_picker_v4.sql
+git add item_type_plugin_month_picker_v4.sql
+```
+
+The sanitiser rewrites the four `p_default_*` values to placeholders and
+rebuilds the comment header. It is idempotent, leaves the plugin payload
+byte-identical, and says `already clean` when there is nothing to do. Run it
+straight after every re-export and the hook will never bother you.
+
+`git commit --no-verify` overrides the hook. On a public repo, be sure.
+
+### Working on the plugin
+
 - Change `source/`, then re-export the plugin from APEX and commit both. The
   export is the artefact that gets installed; `source/` is what gets reviewed.
 - If you touch the value format, four places must move together:
