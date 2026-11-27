@@ -144,9 +144,12 @@ if [ "${findings:-0}" -gt 0 ]; then
         printf 'This repository is public. A fresh APEX export reintroduces the originating\n'
         printf 'workspace id, application id and name, parsing schema, exporting user and\n'
         printf 'export timestamp every time it is generated.\n\n'
-        printf '%sFix:%s\n' "$BOLD" "$RESET"
+        printf '%sFix — an APEX export (.sql with an import_begin header):%s\n' "$BOLD" "$RESET"
         printf '    tools/sanitize-apex-export.sh <file>\n'
         printf '    git add <file>\n\n'
+        printf '%sFix — anything else:%s edit the line by hand. Internal application\n' "$BOLD" "$RESET"
+        printf 'names and schema names do not belong in a public repository; describe the\n'
+        printf 'thing generically instead ("a consuming application").\n\n'
         printf '%sIf a finding is a false positive%s, add the path to SKIP_PATHS in\n' "$YELLOW" "$RESET"
         printf 'hooks/pre-commit, or override this once with:  git commit --no-verify\n\n'
     } >&2
