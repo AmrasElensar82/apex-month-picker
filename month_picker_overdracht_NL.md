@@ -6,6 +6,8 @@
 **Status:** In productie
 **Laatste grote herwerking:** oktober 2026 (item-interface via `apex.item.create`)
 **Documentdatum:** oktober 2026
+**Laatste documentrevisie:** november 2026 — afgeronde punten uit 9 en 3.2
+bijgewerkt, bestandsnamen en attribuutprompts gelijkgetrokken met de plugin
 
 ---
 
@@ -29,13 +31,19 @@ Drie onderdelen, samen geregistreerd als één plugin:
 | Onderdeel | Bestand / locatie | Rol |
 |---|---|---|
 | Renderprocedure | `render_month_picker` (PL/SQL) | Zet de HTML neer, bepaalt min/max server-side, injecteert de init-JS |
-| JavaScript | `Monthpicker_js.js` (pluginbestand) | `initMonthPicker(itemId, options)` — bouwt en beheert de dropdown |
-| CSS | `Monthpicker_css.css` (pluginbestand) | Opmaak van de dropdown; wordt ook in het bovenliggende document geïnjecteerd bij een iframe |
+| JavaScript | `month_picker_v4.js` (pluginbestand) | `initMonthPicker(itemId, options)` — bouwt en beheert de dropdown |
+| CSS | `month_picker_v4.css` (pluginbestand) | Opmaak van de dropdown; wordt ook in het bovenliggende document geïnjecteerd bij een iframe |
 
 Beide bestanden moeten in **File URLs** van de plugin staan, zodat APEX ze laadt
 op elke pagina met het item. Ontbreekt de JS-verwijzing, dan krijg je
 `initMonthPicker is not defined` bij het laden. Dat was de eerste faalmodus toen
 dit gebouwd werd.
+
+De plugin bevat daarnaast `month_picker_v4.min.js` en `month_picker_v4.min.css`.
+Die zijn actueel — ze bevatten de item-interface van oktober 2026 — maar de
+*File URLs* verwijzen naar de onverkleinde bestanden, dus de min-varianten
+worden niet geladen. Wijzig je de bronbestanden, minify dan mee of laat de
+min-varianten weg; een halve minify is erger dan geen.
 
 ### 2.1 Twee inputs
 
@@ -111,11 +119,13 @@ en kan het niet uit de pas lopen met de gekozen maand.
 
 ## 3. Plugin-attributen
 
-| Attr | Label | Type | Betekenis |
+De labels hieronder zijn de prompts zoals ze in Page Designer staan.
+
+| Attr | Prompt in Page Designer | Attribuuttype | Betekenis |
 |---|---|---|---|
-| `attribute_01` | Min Date Item | Page Item / tekst | Ondergrens |
-| `attribute_02` | Max Date Item | Page Item / tekst | Bovengrens |
-| `attribute_03` | Max = huidige maand | Yes/No | Pint de bovengrens op de huidige maand |
+| `attribute_01` | Min datum | Text | Ondergrens — page item of letterlijke datum |
+| `attribute_02` | Max datum | Text | Bovengrens — page item of letterlijke datum; verborgen als de checkbox aanstaat |
+| `attribute_03` | Max datum = huidige datum | Checkbox | Pint de bovengrens op de huidige maand |
 
 `attribute_01` en `attribute_02` aanvaarden **twee vormen**: de naam van een
 page item, of een letterlijke datum als tekst. De resolutie probeert eerst het
@@ -156,17 +166,21 @@ wat hij **uitschrijft** (altijd `YYYY-MM-DD`) en soepel in wat hij
 **aanvaardt** — een ontwikkelaar die `31/12/2030` in een attribuut typt, hoort
 gewoon geholpen te worden.
 
-De parser voor de beginwaarde aanvaardt daarnaast `YYYY-MM`.
+De beginwaarde (`p_param.value`) gaat door een **tweede, aparte** parser met een
+andere lijst: die aanvaardt `YYYY-MM-DD`, `DD.MM.YYYY` en `YYYY-MM`, maar
+**niet** `DD/MM/YYYY`. Onparseerbaar levert daar stil `null` op, geen
+foutmelding — zie 4, stap 1. Zie ook punt 9.
 
 ### 3.2 Defaults als een grens ontbreekt
 
 | | Server (PL/SQL) | Client (JS) |
 |---|---|---|
-| Min | `1950-01-01` | zie punt 9, nog niet gelijkgetrokken |
+| Min | `1950-01-01` | `minYear: 1950` |
 | Max | `sysdate + 120 maanden` | `nu + 10 jaar` |
 
-Deze zijn in de praktijk gelijkwaardig maar onafhankelijk berekend. Wijzig je er
-één, wijzig dan de andere mee.
+Deze zijn gelijkwaardig maar onafhankelijk berekend. Wijzig je er één, wijzig
+dan de andere mee. Zie punt 9: dat de twee implementaties naast elkaar bestaan
+blijft het risico, ook nu de waarden wél overeenkomen.
 
 ### 3.3 De dagcomponent wordt genegeerd
 
@@ -379,8 +393,8 @@ apex.item("P7_MAAND").setValue(waarde, null, true);
 
 onderdrukt het derde argument juist dat event. De waarde klopte dan wel, maar
 het zichtbare veld bleef op de vorige maand staan. Dat kwam aan het licht in een
-consumerende applicatie, waar een geannuleerde maandwissel de picker moet terugzetten zonder de
-dynamic action opnieuw te triggeren.
+consumerende applicatie, waar een geannuleerde maandwissel de picker moet
+terugzetten zonder de dynamic action opnieuw te triggeren.
 
 **Wat de callbacks doen.** De documentatie van `apex.item` is hier expliciet:
 ook wanneer je `setValue` zelf definieert, roept APEX daarna de
@@ -436,7 +450,7 @@ de iframe-grens, niet bij container-overflow.
 | Wijziging | Gevolg |
 |---|---|
 | Waardeformaat van `DD.MM.YYYY` naar `YYYY-MM-DD` | Zie 2.2. Alle consumerende applicaties moeten hun maskers nakijken. |
-| `attribute_03` (Max = huidige maand) geïmplementeerd | Was eerder ontworpen maar niet gebouwd. Zie 3. |
+| `attribute_03` (Max datum = huidige datum) geïmplementeerd | Was eerder ontworpen maar niet gebouwd. Zie 3. |
 | Letterlijke datums toegestaan in `attribute_01` en `attribute_02` | Een page item per instantie is niet langer verplicht. Zie 3. |
 | Dubbel `maxItemVal`-blok verwijderd | Het tweede blok verwees naar een niet-gedeclareerde `maxItemId`. Zolang `attribute_03` aanstond viel dat niet op; met een max-item zou het een `ReferenceError` gegooid hebben en initialiseerde de picker helemaal niet. |
 | `parseDate` gebruikt de lokale constructor voor `YYYY-MM-DD` | Zie 5.5. |
@@ -490,18 +504,22 @@ metadata en heeft geen effect tijdens het uitvoeren.
 
 ## 9. Openstaande punten en risico's
 
-**Nog gelijk te trekken na de formaatwijziging.** Vijf plekken in de
-renderprocedure produceren nog de punt-notatie. Ze breken niet, want zowel
-`parse_plugin_date` als `parseDate` slikken alle drie de formaten, maar het is
-de min/max-keten en daar wil je geen tweede notatie laten rondslingeren:
+**De punt-notatie in de min/max-keten is weg (afgerond).** Dit punt stond hier
+eerder als openstaand: vijf plekken in de renderprocedure zouden nog
+`DD.MM.YYYY` uitschrijven. Dat is niet meer zo — `l_max_date` (beide takken),
+`minItemVal` (beide plekken) en `maxItemVal` (beide takken) produceren nu alle
+`YYYY-MM-DD`. De punt-notatie komt in de renderprocedure alleen nog voor waar
+ze hoort, namelijk aan de *invoer*kant: in `parse_plugin_date` (de grenzen), in
+de parser van de beginwaarde `p_param.value` — dat is wat oude sessiewaarden
+laat genezen, zie 2.2 — en in de helpteksten van de attributen. Streng in wat
+hij uitschrijft, soepel in wat hij aanvaardt; zie 3.1.
 
-| Regel | Nu | Zou moeten |
-|---|---|---|
-| `l_max_date` bij `attribute_03 = 'Y'` | `to_char(sysdate, 'DD.MM.YYYY')` | `'YYYY-MM-DD'` |
-| `l_max_date` default | `to_char(add_months(sysdate,120), 'DD.MM.YYYY')` | `'YYYY-MM-DD'` |
-| `minItemVal` in de gegenereerde JS | `"01.01.1950"` (twee plekken) | `"1950-01-01"` |
-| `maxItemVal` bij de huidige maand | `"01." + MM + "." + YYYY` | `YYYY + "-" + MM + "-01"` |
-| `maxItemVal` bij de +10 jaar-terugval | bouwt `DD.MM.YYYY` | `YYYY-MM-DD` |
+Let op de asymmetrie tussen die twee parsers: `parse_plugin_date` aanvaardt
+`YYYY-MM-DD`, `DD.MM.YYYY` en `DD/MM/YYYY`, de parser van de beginwaarde
+aanvaardt `YYYY-MM-DD`, `DD.MM.YYYY` en `YYYY-MM` — dus géén `DD/MM/YYYY`. Dat
+is nooit een probleem geweest omdat de plugin zijn eigen waarde altijd in
+`YYYY-MM-DD` wegschrijft, maar zet je met de hand een waarde in session state,
+dan is dat het formaat dat stil op `null` uitkomt.
 
 **Dubbele grensbepaling.** De min/max-logica bestaat twee keer — één keer in
 PL/SQL, één keer in gegenereerde JS — met onafhankelijk gecodeerde defaults en
@@ -513,7 +531,7 @@ de twee implementaties kunnen uiteenlopen zonder dat iets faalt.
 **`l_js_code` is `varchar2(4000)`.** De gegenereerde JS is al fors en is met
 `attribute_03` verder gegroeid. Nog veel meer inline toevoegen doet hem
 stilzwijgend overlopen tijdens het uitvoeren. Verplaats bij een volgende
-uitbreiding de logica naar `Monthpicker_js.js` en geef een klein configuratie-
+uitbreiding de logica naar `month_picker_v4.js` en geef een klein configuratie-
 object door in plaats van code.
 
 **`l_error_message` is een procedureniveau-variabele** die door de geneste
@@ -527,10 +545,10 @@ server-side hercontrole bij submit. Voeg een validatie toe als een instantie
 beveiligingsrelevant wordt in plaats van alleen UX-relevant.
 
 **`getPopupSelector` en het gedrag in een modal zijn niet getest.** De
-item-interface is in een consumerende applicatie getest op een gewone pagina. Het zoeken van de popup
-gebeurt in het eigen document, terwijl de dropdown in een modal in het
-bovenliggende document hangt (zie 5.2). Gebruik je de plugin als IG-kolom of in
-een modale dialoog, test dat dan eerst.
+item-interface is in een consumerende applicatie getest op een gewone pagina.
+Het zoeken van de popup gebeurt in het eigen document, terwijl de dropdown in
+een modal in het bovenliggende document hangt (zie 5.2). Gebruik je de plugin
+als IG-kolom of in een modale dialoog, test dat dan eerst.
 
 **Er is geen manier om de waarde via de UI leeg te maken.** De dropdown heeft
 geen wis-knop; leegmaken kan alleen via een jaarwissel of programmatisch. Voor
