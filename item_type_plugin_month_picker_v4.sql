@@ -15,28 +15,38 @@ begin
 wwv_flow_api.import_begin (
  p_version_yyyy_mm_dd=>'2021.10.15'
 ,p_release=>'21.2.8'
-,p_default_workspace_id=>3428306223713592
-,p_default_application_id=>107
-,p_default_id_offset=>224816976415975146
-,p_default_owner=>'APEX_USER_002'
+,p_default_workspace_id=>0
+,p_default_application_id=>0
+,p_default_id_offset=>0
+,p_default_owner=>'PARSING_SCHEMA'
 );
 end;
 /
- 
-prompt APPLICATION 107 - Tijdsrapportage TINT+ IG copy
+
+prompt APEX Month Picker - item type plugin
 --
--- Application Export:
---   Application:     107
---   Name:            Tijdsrapportage TINT+ IG copy
---   Date and Time:   08:30 Thursday October 1, 2026
---   Exported By:     KNAPENMA
---   Flashback:       0
+-- Oracle APEX Component Export
 --   Export Type:     Component Export
 --   Manifest
 --     PLUGIN: 672020793900863158
 --   Manifest End
 --   Version:         21.2.8
---   Instance ID:     649728078145262
+--
+-- The originating workspace id, application id, id offset, parsing schema,
+-- exporting user and export timestamp have been removed from this file on
+-- purpose; the four p_default_* values above are placeholders.
+--
+-- Import this file through Shared Components -> Plug-ins -> Import in the
+-- APEX UI. That path supplies the real values and ignores the placeholders.
+--
+-- To run the script directly in SQLcl / SQL*Plus instead, set them first:
+--
+--   begin
+--     apex_application_install.set_workspace_id(<your workspace id>);
+--     apex_application_install.set_application_id(<your application id>);
+--     apex_application_install.generate_offset;
+--   end;
+--   /
 --
 
 begin

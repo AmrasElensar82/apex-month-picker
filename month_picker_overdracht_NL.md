@@ -378,8 +378,8 @@ apex.item("P7_MAAND").setValue(waarde, null, true);
 ```
 
 onderdrukt het derde argument juist dat event. De waarde klopte dan wel, maar
-het zichtbare veld bleef op de vorige maand staan. Dat kwam aan het licht in
-TINT+, waar een geannuleerde maandwissel de picker moet terugzetten zonder de
+het zichtbare veld bleef op de vorige maand staan. Dat kwam aan het licht in een
+consumerende applicatie, waar een geannuleerde maandwissel de picker moet terugzetten zonder de
 dynamic action opnieuw te triggeren.
 
 **Wat de callbacks doen.** De documentatie van `apex.item` is hier expliciet:
@@ -527,7 +527,7 @@ server-side hercontrole bij submit. Voeg een validatie toe als een instantie
 beveiligingsrelevant wordt in plaats van alleen UX-relevant.
 
 **`getPopupSelector` en het gedrag in een modal zijn niet getest.** De
-item-interface is in TINT+ getest op een gewone pagina. Het zoeken van de popup
+item-interface is in een consumerende applicatie getest op een gewone pagina. Het zoeken van de popup
 gebeurt in het eigen document, terwijl de dropdown in een modal in het
 bovenliggende document hangt (zie 5.2). Gebruik je de plugin als IG-kolom of in
 een modale dialoog, test dat dan eerst.
