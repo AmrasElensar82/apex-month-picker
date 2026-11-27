@@ -1,0 +1,16 @@
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+
+# SQLcl / SQL Developer
+*.log
+sqlnet.log
+tnsnames.ora.bak
+
+# Local scratch work — do not commit
+scratch/
+tmp/
+*.tmp

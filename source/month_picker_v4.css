@@ -1,0 +1,223 @@
+/* month-picker.css - Updated version with scroll behavior and upward opening */
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: scale(0.98) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes fadeOutUp {
+    from { opacity: 1; transform: scale(1) translateY(0); }
+    to { opacity: 0; transform: scale(0.98) translateY(-10px); }
+}
+
+.month-picker-year select {
+    width: 120px;
+    font-size: 14px;
+    padding: 4px 8px;
+}
+
+.month-picker-wrapper {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+}
+
+.month-picker-input {
+    width: calc(100% - 30px);
+    padding-right: 30px;
+    cursor: pointer;
+}
+
+.month-picker-trigger {
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 14px;
+    color: #666;
+    pointer-events: auto;
+}
+
+.month-picker-dropdown {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    padding: 12px;
+    font-family: Arial, sans-serif;
+    margin-top: 2px;    
+    min-width: 300px;
+    animation: fadeIn 0.15s ease-out;
+    opacity: 1;
+    transform-origin: top left;
+}
+
+/* Animation for upward opening */
+.month-picker-dropdown.opens-upward {
+    transform-origin: bottom left;
+    animation: fadeInUp 0.15s ease-out;
+}
+
+.month-picker-dropdown.closing {
+    animation: fadeOut 0.15s ease-in;
+}
+
+.month-picker-dropdown.closing.opens-upward {
+    animation: fadeOutUp 0.15s ease-in;
+}
+
+.month-picker-dropdown.portal {
+    position: absolute;
+    z-index: 110000;  /* Above APEX modal dialogs */
+    width: auto;
+}
+
+.month-picker-year {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 8px;
+    background: #f5f5f5;
+    border-radius: 4px;
+}
+
+.month-picker-nav {
+    background: #1c7074;
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.month-picker-month.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.month-picker-nav:hover {
+    background: rgba(28, 112, 116, 0.75);
+}
+
+.month-picker-year-display {
+    font-weight: bold;
+    font-size: 16px;
+    color: #333;
+}
+
+.month-picker-months {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.month-picker-month {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+/* Maandknop hover */
+.month-picker-month:hover { 
+    /* Fallback naar semi-transparant d.m.v. color-mix of opacity als je transparantie wilt */
+    background: color-mix(in srgb, var(--ut-focus-outline-color, #1c7074) 20%, transparent); 
+    border-color: var(--ut-focus-outline-color, #1c7074); 
+}
+
+/* Maandknop geselecteerd */
+.month-picker-month.selected { 
+    background: var(--ut-focus-outline-color, #1c7074); 
+    color: #fff; 
+    border-color: var(--ut-focus-outline-color, #1c7074); 
+}
+
+/* Maandknop geselecteerd hover */
+.month-picker-month.selected:hover { 
+    background: color-mix(in srgb, var(--ut-focus-outline-color, #1c7074) 85%, black); 
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+    .month-picker-dropdown {
+        min-width: 200px;
+        padding: 8px;
+    }
+    
+    .month-picker-months {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .month-picker-month {
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+}
+
+/* APEX Theme integration - Force visibility */
+.t-Form-fieldContainer .month-picker-wrapper {
+    width: 100%;
+    overflow: visible !important; /* Force visibility */
+}
+
+.t-Form-inputContainer {
+    overflow: visible !important; /* Ensure dropdown isn't clipped */
+}
+
+.t-Form-inputContainer .month-picker-input {
+    height: auto;
+}
+
+/* APEX Universal Theme specific fixes */
+.t-Region-body {
+    overflow: visible !important;
+}
+
+.t-Form .month-picker-wrapper {
+    overflow: visible !important;
+}
+
+/* Additional APEX container overrides */
+.apex-item-wrapper,
+.apex-item-group,
+.t-Form-fieldContainer,
+.t-Form-itemWrapper {
+    overflow: visible !important;
+}
+
+/* APEX modal dialog overrides - prevent clipping of portal dropdown */
+.ui-dialog .ui-dialog-content,
+.t-Dialog-body,
+.t-DialogRegion-body,
+.t-Dialog-wrap {
+    overflow: visible !important;
+}
+
+/* Enhanced styles for upward opening */
+.month-picker-dropdown.opens-upward {
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Improved positioning and visual feedback */
+.month-picker-dropdown.portal {
+    /* Ensure smooth transitions when repositioning */
+    transition: none; /* Disable transitions during repositioning */
+}
