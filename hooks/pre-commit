@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+#
+# pre-commit — refuse the commit if a staged APEX export still carries
+# originating-environment metadata, or if any staged file mentions a known
+# internal identifier.
+#
+# A fresh export from APEX regenerates all of this every single time, so this
+# runs on the STAGED blob, not the working tree: it is the staged content that
+# would actually be published.
+#
+# Enable it once per clone:
+#     git config core.hooksPath hooks
+#
+# Remedy when it fires:
+#     tools/sanitize-apex-export.sh <file>   # then re-stage the file
+#
+# Deliberate override (be sure):
+#     git commit --no-verify
+#
+# NOTE for maintainers: every pattern below is written so that it does NOT
+# match its own source text — 'KNAPEN[M]A' does not match the string
+# "KNAPEN[M]A", and the '^--' anchored ones cannot match an indented shell
+# string. That is what lets this hook scan itself without false positives.
+# Keep that property if you add a pattern, or add the file to SKIP_PATHS.
+
+set -u
+
+RED=''; YELLOW=''; BOLD=''; RESET=''
+if [ -t 2 ]; then
+    RED=$'\033[31m'; YELLOW=$'\033[33m'; BOLD=$'\033[1m'; RESET=$'\033[0m'
+fi
+
+# Literal identifiers that must never reach a public commit, in any file.
+IDENTIFIER_PATTERNS=(
+    'APEX_USER_0[0-9][0-9]'
+    'KNAPEN[M]A'
+    '34283062237135[0-9][0-9]'
+    '2248169764159751[0-9][0-9]'
+    '6497280781452[0-9][0-9]'
+    'Tijdsrapportag[e]'
+    'TINT[+]'
+)
+
+# Metadata that an APEX export carries and that must be placeholdered.
+EXPORT_PATTERNS=(
+    '^--[[:space:]]+Exported By:'
+    '^--[[:space:]]+Date and Time:'
+    '^--[[:space:]]+Instance ID:'
+    '^--[[:space:]]+Application:[[:space:]]+[0-9]'
+    '^--[[:space:]]+Name:'
+    '^--[[:space:]]+Flashback:'
+    '^prompt APPLICATION [0-9]'
+    'p_default_workspace_id=>[1-9]'
+    'p_default_application_id=>[1-9]'
+    'p_default_id_offset=>[1-9]'
+)
+
+# Files exempt from the identifier scan. The hook and the sanitiser both have
+# to name these strings to do their job.
+SKIP_PATHS=(
+    'hooks/pre-commit'
+    'tools/sanitize-apex-export.sh'
+)
+
+EXPECTED_OWNER="PARSING_SCHEMA"
+
+tmp="$(mktemp)"
+hits="$(mktemp)"
+trap 'rm -f "$tmp" "$hits"' EXIT
+
+is_skipped () {
+    local f="$1" s
+    for s in "${SKIP_PATHS[@]}"; do
+        [ "$f" = "$s" ] && return 0
+    done
+    return 1
+}
+
+report () {
+    # report <file> <line> <text> — collected, then deduped and printed at the
+    # end, because several patterns legitimately match the same line.
+    local text="$3"
+    # Keep long export lines readable.
+    if [ "${#text}" -gt 100 ]; then
+        text="${text:0:100}..."
+    fi
+    printf '%s\t%s\t%s\n' "$1" "$2" "$text" >> "$hits"
+}
+
+scan () {
+    # scan <file> <blobfile> <pattern>...
+    local file="$1" blob="$2"; shift 2
+    local pat line
+    for pat in "$@"; do
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            report "$file" "${line%%:*}" "${line#*:}"
+        done < <(grep -nIE -- "$pat" "$blob" 2>/dev/null || true)
+    done
+}
+
+while IFS= read -r -d '' file; do
+    git show ":$file" > "$tmp" 2>/dev/null || continue
+
+    # Binary? grep -I reports nothing for binary files, so a cheap probe.
+    if ! grep -Iq . "$tmp" 2>/dev/null; then
+        continue
+    fi
+
+    if ! is_skipped "$file"; then
+        scan "$file" "$tmp" "${IDENTIFIER_PATTERNS[@]}"
+    fi
+
+    # APEX export specific checks: a .sql file carrying an import header.
+    case "$file" in
+        *.sql)
+            if grep -q 'wwv_flow_api\.import_begin' "$tmp" 2>/dev/null; then
+                scan "$file" "$tmp" "${EXPORT_PATTERNS[@]}"
+
+                # p_default_owner must be the placeholder, not a real schema.
+                while IFS= read -r line; do
+                    [ -n "$line" ] || continue
+                    case "${line#*:}" in
+                        *"'$EXPECTED_OWNER'"*) ;;
+                        *) report "$file" "${line%%:*}" "${line#*:}" ;;
+                    esac
+                done < <(grep -nIE -- "p_default_owner=>'" "$tmp" 2>/dev/null || true)
+            fi
+            ;;
+    esac
+done < <(git diff --cached --name-only --diff-filter=ACM -z)
+
+sort -t$'\t' -k1,1 -k2,2n -u "$hits" -o "$hits"
+findings="$(grep -c . "$hits" || true)"
+
+if [ "${findings:-0}" -gt 0 ]; then
+    {
+        printf '\n%sCommit refused:%s %d line(s) of staged content carry environment metadata.\n\n' \
+            "$RED$BOLD" "$RESET" "$findings"
+        while IFS=$'\t' read -r f l t; do
+            printf '  %s%s:%s%s  %s\n' "$BOLD" "$f" "$l" "$RESET" "$t"
+        done < "$hits"
+        printf '\n'
+        printf 'This repository is public. A fresh APEX export reintroduces the originating\n'
+        printf 'workspace id, application id and name, parsing schema, exporting user and\n'
+        printf 'export timestamp every time it is generated.\n\n'
+        printf '%sFix:%s\n' "$BOLD" "$RESET"
+        printf '    tools/sanitize-apex-export.sh <file>\n'
+        printf '    git add <file>\n\n'
+        printf '%sIf a finding is a false positive%s, add the path to SKIP_PATHS in\n' "$YELLOW" "$RESET"
+        printf 'hooks/pre-commit, or override this once with:  git commit --no-verify\n\n'
+    } >&2
+    exit 1
+fi
+
+exit 0
