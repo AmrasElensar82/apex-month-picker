@@ -14,3 +14,6 @@ tnsnames.ora.bak
 scratch/
 tmp/
 *.tmp
+
+#plugins inside vs code - do not commit
+.continue/
